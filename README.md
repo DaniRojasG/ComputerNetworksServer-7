@@ -69,11 +69,13 @@ export FILESERVER_TLS_KEY=/home/YOUR_VM_USER/fileserver-tls/server.key;
 
 4. Run `source ~/.bashrc` to load the changes in the file. This does not have to be done again upon VM startup.
 
+## To run
+
 On the client, trust the public certificate and set the matching server
-address/name before starting `client.py` (PowerShell example):
+address/name before starting `client.py` (Windows cmd example):
 
 ```bash
-set FILESERVER_CA_CERT="$HOME\Downloads\server.crt"
+set FILESERVER_CA_CERT="$HOME\path\to\server.crt"
 python3 client.py
 ```
 
@@ -81,19 +83,7 @@ Copy only `server.crt` to the client; never copy `server.key`. The certificate
 name must match `FILESERVER_TLS_NAME`. The client prompts for the username and
 password at startup.
 
-## To run
-
-```bash
-python3 server.py
-```
-The server stores files in `/mnt/disks/file-storage` by default. Set
-`FILE_STORAGE_DIR` to use another directory:
-
-```bash
-FILE_STORAGE_DIR=/directory/path python3 server.py
-```
-Set the full directory to work properly, not just the directory the command is run in.
-
+### Commands
 Enter `DIR` in the client to list server files. Use `UPLOAD <local-file-path>`
 to send a file. The server assigns a unique type-based name and preserves the
 file extension: `TS` for text, `AS` for audio, `VS` for video, `IS` for images,
