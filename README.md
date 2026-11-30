@@ -43,8 +43,7 @@ prompted and keep the printed values private:
 python3 server.py --create-password-hash
 ```
 
-2. Create a self-signed certificate for the VM's static external IP if you do not
-have a domain. Replace `YOUR_STATIC_IP` with the IP clients will use:
+2. Create a self-signed certificate for the VM's static external IP:
 
 ```bash
 mkdir -p ~/fileserver-tls
