@@ -18,11 +18,16 @@ and support for a myriad of file types.
    - 2026-11-24 server creates a storage directory server.py
    - 2026-11-25 client can upload files to the storage directory via server.py
    - 2026-11-25 client can download files from the storage directory
+   - 2026-11-26 filenames are now sanitized and standardized based on type, either audio, video, text, image, or other
+   - 2026-11-26 metrics are now being tracked server side
+   - 2026-11-26 begin password implementation (not working)
+   - 2026-11-27 send metrics data to client
+   - 2026-11-27 redo password implementation (yes working)
 
 ## Requirements
-- Text files must be under 25 MB
-- Audio files must be under 0.5 GB
-- Video files must be under 2 GB
+- Text files must be able to be as large as 25 MB minimum
+- Audio files must be able to be as large as 0.5 GB minimum
+- Video files must be able to be as large as 2 GB minimum
 
 ## Authentication and TLS
 
@@ -31,14 +36,14 @@ PBKDF2-HMAC-SHA256 password hash and random salt, while TLS encrypts the
 credentials and file traffic in transit. Passwords and TLS private keys are
 not stored in the source code.
 
-On the VM, generate the password salt and hash; enter the password when
+- Note that the following steps need only be completed once, as of 2026-11-29 they have already been completed and do not need to be repeated.
+1. On the VM, generate the password salt and hash ONCE; enter the password when
 prompted and keep the printed values private:
-
 ```bash
 python3 server.py --create-password-hash
 ```
 
-Create a self-signed certificate for the VM's static external IP if you do not
+2. Create a self-signed certificate for the VM's static external IP if you do not
 have a domain. Replace `YOUR_STATIC_IP` with the IP clients will use:
 
 ```bash
@@ -46,42 +51,35 @@ mkdir -p ~/fileserver-tls
 openssl req -x509 -newkey rsa:3072 -sha256 -days 365 -nodes \
   -keyout ~/fileserver-tls/server.key \
   -out ~/fileserver-tls/server.crt \
-  -subj "/CN=YOUR_STATIC_IP" \
-  -addext "subjectAltName=IP:YOUR_STATIC_IP"
+  -subj "/CN=34.172.235.4" \
+  -addext "subjectAltName=IP:34.172.235.4"
 chmod 600 ~/fileserver-tls/server.key
 ```
 
-Keep the private key (`server.key`) on the VM and outside the repository. Put
-the following values in a protected server environment file, for example
-`/etc/fileserver/server.env`:
+3. Keep the private key (`server.key`) on the VM and outside the repository. Put
+the following values in `~/.bashrc`:
 
 ```ini
-FILESERVER_USERNAME=your-user
-FILESERVER_PASSWORD_SALT=salt-hex-from-command
-FILESERVER_PASSWORD_HASH=hash-hex-from-command
-FILESERVER_TLS_CERT=/home/YOUR_VM_USER/fileserver-tls/server.crt
-FILESERVER_TLS_KEY=/home/YOUR_VM_USER/fileserver-tls/server.key
+export FILESERVER_USERNAME=your-user;
+export FILESERVER_PASSWORD_SALT=salt-hex-from-command;
+export FILESERVER_PASSWORD_HASH=hash-hex-from-command;
+export FILESERVER_TLS_CERT=/home/YOUR_VM_USER/fileserver-tls/server.crt;
+export FILESERVER_TLS_KEY=/home/YOUR_VM_USER/fileserver-tls/server.key;
 ```
 
-Protect that file (`sudo chown root:root /etc/fileserver/server.env` and
-`sudo chmod 600 /etc/fileserver/server.env`) and configure your server service
-to load it. The service account must be able to read the certificate and
-private key. Do not commit the environment file or private key.
+4. Run `source ~/.bashrc` to load the changes in the file. This does not have to be done again upon VM startup.
 
 On the client, trust the public certificate and set the matching server
 address/name before starting `client.py` (PowerShell example):
 
-```powershell
-$env:FILESERVER_HOST = "YOUR_STATIC_IP"
-$env:FILESERVER_TLS_NAME = "YOUR_STATIC_IP"
-$env:FILESERVER_CA_CERT = "$HOME\Downloads\server.crt"
-python client.py
+```bash
+set FILESERVER_CA_CERT="$HOME\Downloads\server.crt"
+python3 client.py
 ```
 
 Copy only `server.crt` to the client; never copy `server.key`. The certificate
 name must match `FILESERVER_TLS_NAME`. The client prompts for the username and
-password at startup. For a certificate from a public CA, omit
-`FILESERVER_CA_CERT`.
+password at startup.
 
 ## To run
 
